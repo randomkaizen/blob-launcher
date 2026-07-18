@@ -1,14 +1,18 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Squishy Blob</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Squishy Blob+</title>
+
 <style>
 body{
     margin:0;
     overflow:hidden;
-    background:#222;
+    font-family:Arial,sans-serif;
+    background:linear-gradient(#7ec8ff,#dff8ff);
 }
+
 canvas{
     display:block;
 }
@@ -19,134 +23,230 @@ canvas{
 <canvas id="game"></canvas>
 
 <script>
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
 
 function resize(){
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+    canvas.width=innerWidth;
+    canvas.height=innerHeight;
 }
 resize();
-window.onresize = resize;
+onresize=resize;
 
-const blob = {
-    x: canvas.width/2,
-    y: 100,
-    vx: 2,
-    vy: 0,
+const skins=[
+"#55ff88",
+"#4da6ff",
+"#ff66cc"
+];
 
-    radius: 40,
+let skin=0;
 
-    stretchX: 1,
-    stretchY: 1,
-
-    targetX:1,
-    targetY:1
+const blob={
+    x:250,
+    y:100,
+    vx:2,
+    vy:0,
+    r:40,
+    sx:1,
+    sy:1,
+    tx:1,
+    ty:1
 };
 
-const gravity = 0.5;
-const bounce = 0.75;
+const gravity=.5;
+const bounce=.75;
 
-canvas.addEventListener("click", e=>{
-    blob.vx += (Math.random()-0.5)*12;
-    blob.vy = -15;
+const obstacles=[
+{x:220,y:420,w:180,h:20},
+{x:540,y:300,w:180,h:20},
+{x:900,y:480,w:180,h:20}
+];
+
+const spikes=[
+{x:500,y:canvas.height-30,w:120}
+];
+
+addEventListener("keydown",e=>{
+    if(e.key==="s"||e.key==="S"){
+        skin=(skin+1)%skins.length;
+    }
 });
+
+canvas.addEventListener("click",()=>{
+    blob.vx+=(Math.random()-.5)*12;
+    blob.vy=-15;
+});
+
+canvas.addEventListener("touchstart",e=>{
+    e.preventDefault();
+    blob.vx+=(Math.random()-.5)*12;
+    blob.vy=-15;
+});
+
+function collidePlatform(o){
+
+if(
+blob.x+blob.r>o.x &&
+blob.x-blob.r<o.x+o.w &&
+blob.y+blob.r>o.y &&
+blob.y+blob.r<o.y+25 &&
+blob.vy>0
+){
+
+blob.y=o.y-blob.r;
+blob.vy*=-bounce;
+
+blob.tx=1.25;
+blob.ty=.75;
+
+}
+
+}
 
 function update(){
 
-    blob.vy += gravity;
+blob.vy+=gravity;
 
-    blob.x += blob.vx;
-    blob.y += blob.vy;
+blob.x+=blob.vx;
+blob.y+=blob.vy;
 
-    // walls
-    if(blob.x-blob.radius<0){
-        blob.x=blob.radius;
-        blob.vx*=-bounce;
-    }
+if(blob.x-blob.r<0){
+blob.x=blob.r;
+blob.vx*=-bounce;
+}
 
-    if(blob.x+blob.radius>canvas.width){
-        blob.x=canvas.width-blob.radius;
-        blob.vx*=-bounce;
-    }
+if(blob.x+blob.r>canvas.width){
+blob.x=canvas.width-blob.r;
+blob.vx*=-bounce;
+}
 
-    // floor
-    if(blob.y+blob.radius>canvas.height){
+if(blob.y-blob.r<0){
+blob.y=blob.r;
+blob.vy*=-bounce;
+}
 
-        blob.y=canvas.height-blob.radius;
+if(blob.y+blob.r>canvas.height){
 
-        blob.vy*=-bounce;
+blob.y=canvas.height-blob.r;
+blob.vy*=-bounce;
 
-        // squash
-        blob.targetX=1.25;
-        blob.targetY=0.75;
-    }
+blob.tx=1.3;
+blob.ty=.7;
 
-    // ceiling
-    if(blob.y-blob.radius<0){
-        blob.y=blob.radius;
-        blob.vy*=-bounce;
-    }
+}
 
-    // stretch while moving
-    if(Math.abs(blob.vy)>2){
-        blob.targetX=0.85;
-        blob.targetY=1.15;
-    }else{
-        blob.targetX=1;
-        blob.targetY=1;
-    }
+obstacles.forEach(collidePlatform);
 
-    // smooth spring back
-    blob.stretchX += (blob.targetX-blob.stretchX)*0.15;
-    blob.stretchY += (blob.targetY-blob.stretchY)*0.15;
+spikes.forEach(s=>{
 
-    // slow down
-    blob.vx*=0.999;
+if(
+blob.x+blob.r>s.x &&
+blob.x-blob.r<s.x+s.w &&
+blob.y+blob.r>canvas.height-30
+){
+
+blob.x=250;
+blob.y=100;
+blob.vx=2;
+blob.vy=0;
+
+}
+
+});
+
+if(Math.abs(blob.vy)>2){
+
+blob.tx=.85;
+blob.ty=1.15;
+
+}else{
+
+blob.tx=1;
+blob.ty=1;
+
+}
+
+blob.sx+=(blob.tx-blob.sx)*.15;
+blob.sy+=(blob.ty-blob.sy)*.15;
+
+blob.vx*=.998;
+
 }
 
 function draw(){
 
-    ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.clearRect(0,0,canvas.width,canvas.height);
 
-    // floor
-    ctx.fillStyle="#555";
-    ctx.fillRect(0,canvas.height-8,canvas.width,8);
+ctx.fillStyle="#4d944d";
+ctx.fillRect(0,canvas.height-8,canvas.width,8);
 
-    ctx.save();
+ctx.fillStyle="#666";
 
-    ctx.translate(blob.x,blob.y);
-    ctx.scale(blob.stretchX,blob.stretchY);
+obstacles.forEach(o=>{
+ctx.fillRect(o.x,o.y,o.w,o.h);
+});
 
-    // blob
-    ctx.fillStyle="#55ff88";
-    ctx.beginPath();
-    ctx.arc(0,0,blob.radius,0,Math.PI*2);
-    ctx.fill();
+ctx.fillStyle="crimson";
 
-    // eyes
-    ctx.fillStyle="black";
-    ctx.beginPath();
-    ctx.arc(-12,-8,4,0,Math.PI*2);
-    ctx.arc(12,-8,4,0,Math.PI*2);
-    ctx.fill();
+spikes.forEach(s=>{
 
-    // smile
-    ctx.beginPath();
-    ctx.arc(0,5,12,0,Math.PI);
-    ctx.stroke();
+for(let i=0;i<s.w;i+=20){
 
-    ctx.restore();
+ctx.beginPath();
+ctx.moveTo(s.x+i,canvas.height);
+ctx.lineTo(s.x+i+10,canvas.height-30);
+ctx.lineTo(s.x+i+20,canvas.height);
+ctx.fill();
 
-    ctx.fillStyle="white";
-    ctx.font="20px Arial";
-    ctx.fillText("Click to launch the blob!",20,30);
+}
 
-    update();
-    requestAnimationFrame(draw);
+});
+
+ctx.save();
+
+ctx.translate(blob.x,blob.y);
+ctx.scale(blob.sx,blob.sy);
+
+ctx.fillStyle=skins[skin];
+
+ctx.beginPath();
+ctx.arc(0,0,blob.r,0,Math.PI*2);
+ctx.fill();
+
+ctx.strokeStyle="rgba(255,255,255,.4)";
+ctx.lineWidth=4;
+ctx.stroke();
+
+ctx.fillStyle="black";
+
+let eyeOffset=blob.vx*.25;
+
+ctx.beginPath();
+ctx.arc(-12+eyeOffset,-8,4,0,Math.PI*2);
+ctx.arc(12+eyeOffset,-8,4,0,Math.PI*2);
+ctx.fill();
+
+ctx.beginPath();
+ctx.lineWidth=2;
+ctx.arc(0,8,12,0,Math.PI);
+ctx.stroke();
+
+ctx.restore();
+
+ctx.fillStyle="black";
+ctx.font="20px Arial";
+ctx.fillText("Click to launch the blob",20,35);
+ctx.fillText("Press S to change skins",20,65);
+
+update();
+
+requestAnimationFrame(draw);
+
 }
 
 draw();
+
 </script>
 
 </body>
